@@ -1,0 +1,75 @@
+
+services:
+
+  # ==========================================
+  # BACKEND SERVICE
+  # ==========================================
+
+  ovia-backend:
+
+    build:
+      context: .
+      dockerfile: ovia-backend/Dockerfile
+
+    container_name: ovia-backend
+
+    ports:
+      - "8000:8000"
+
+    environment:
+      DATABASE_URL: sqlite:////app/data/ovia.db
+
+      SECRET_KEY: ${SECRET_KEY:-replace-this-with-a-secure-secret}
+
+      ML_MODEL_PATH: /app/ovia-ML/models/isl_baseline_model.pkl
+
+      ML_LABELS_PATH: /app/ovia-ML/models/isl_classes.json
+
+    volumes:
+      - ovia_database:/app/data
+      - ovia_uploads:/app/ovia-backend/static
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"
+
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+    restart: unless-stopped
+
+  # ==========================================
+  # FRONTEND SERVICE
+  # ==========================================
+
+  ovia-frontend:
+
+    build:
+      context: .
+      dockerfile: ovia-frontend/Dockerfile
+
+    container_name: ovia-frontend
+
+    ports:
+      - "3000:80"
+
+    depends_on:
+      ovia-backend:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+# ============================================
+# PERSISTENT VOLUMES
+# ============================================
+
+volumes:
+
+  ovia_database:
+
+  ovia_uploads:
